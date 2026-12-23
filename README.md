@@ -1,27 +1,60 @@
-# Footwear Store · PHP and MySQL
+# Footwear Store
 
-A Vietnamese storefront for browsing footwear, managing a shopping cart and placing orders. The PHP site includes a separate administration area for product and order management.
+A full-stack e-commerce application for a Vietnamese shoe store, built with PHP, MySQL and JavaScript. Customers can filter shoes by size, place an order and track it. Staff use a separate dashboard to manage inventory, discounts, orders and customer accounts.
 
-![Storefront banner used on the home page](images/slide1.png)
-
-## Explore the storefront
-
-| Customer task | PHP entry point |
+| Product catalog | Admin dashboard |
 | --- | --- |
-| Browse the home page and catalog | [index.php](index.php) and [products.php](products.php) |
-| Review the cart and available offers | [giohang.php](giohang.php) and [coupon.php](coupon.php) |
-| Place and review orders | [muahang.php](muahang.php) and [donhang.php](donhang.php) |
-| Manage products and orders | [Admin area](admin) |
+| ![Product cards with prices and shopping actions](docs/images/catalog.png) | ![Sales chart and summary cards in the admin area](docs/images/dashboard.png) |
 
-## Local setup
+*Screenshots from the project report, figures 16 and 18. Click either image to enlarge it.*
 
-1. Install PHP with the MySQLi extension and start a local MySQL server.
-2. Import a compatible store database. The repository does not include a SQL dump. Check the queries in [the storefront](layout) and [admin pages](admin) if you need to reconstruct the schema.
-3. Set local database credentials in [config/connect.php](config/connect.php) and [admin/connect.php](admin/connect.php).
-4. Start the PHP development server from the repository root.
+## Customer and staff workflows
+
+| Task | Where it happens |
+| --- | --- |
+| Browse and filter shoes by size, category, origin or sale status | [Catalog](products.php), [filters](layout/filter.php) and [pagination](layout/pagination.php) |
+| Create an account and sign in | [Registration](admin/register.php) and [login](admin/login.php) |
+| Review the cart, check available coupons and place an order | [Cart](giohang.php), [coupons](coupon.php) and [checkout](muahang.php) |
+| Follow an order after checkout | [Order history](donhang.php) and [status tracker](layout/stepper.php) |
+| Maintain the catalog and run promotions | [Products](admin/dssanpham.php), [categories](admin/phanloaigiay.php) and [coupon management](admin/maCoupon.php) |
+| Process orders and handle customer feedback | [Orders](admin/donhang.php), [print view](admin/indon.php) and [comments](admin/managerComment.php) |
+| Manage accounts and access | [Customers](admin/khachhang.php) and [permissions](admin/phanquyen.php) |
+
+## How an order is stored
+
+The [admin](admin/) directory contains both dashboard pages and PHP handlers used by the storefront. If you move it, check the JavaScript request paths as well as the admin links.
+
+1. [Cart updates](admin/pushGioHang.php) replace the signed-in customer's rows in `giohang`. [Cart reads](admin/getGioHang.php) join them with `sanpham` for current product details.
+2. [Order creation](admin/postDonHang.php) writes the delivery details, customer ID, total and initial status to `dat_hang`.
+3. [Line-item processing](admin/postChiTietDonHang.php) records the product, quantity and unit price in `dat_hang_details` and updates stock in `sanpham`.
+4. The [order tracker](layout/stepper.php) reads the customer's orders and the status definitions in `tinhtrang_donhang`.
+
+<details>
+<summary>Database relationships from the project report (figure 9)</summary>
+
+![Store database tables and their relationships](docs/images/database.png)
+
+</details>
+
+## Run locally
+
+**You need a compatible MySQL database.** The repository contains neither an SQL dump nor a migration script. The diagram above is a schema reference. Check the PHP queries for the exact column names and seed data your installation needs.
+
+1. Start MySQL and enable the MySQLi extension in PHP. Check it with `php --ri mysqli`.
+2. Restore the store database or recreate its tables. Add categories and products for the catalog, order statuses for tracking, and a test account with the appropriate permissions for the dashboard. The login query uses the original table spellings `privillege` and `user_privillege`.
+3. Point [config/connect.php](config/connect.php) and [admin/connect.php](admin/connect.php) at the same local database. Use local credentials and keep them out of commits.
+4. From the repository root, start the PHP development server.
 
 ```bash
 php -S 127.0.0.1:8000
 ```
 
-Open [the storefront](http://127.0.0.1:8000/). The banner and other static assets can load independently of the database. Product listings, accounts and orders require matching tables and records.
+Open the [storefront](http://127.0.0.1:8000/) or [sign in](http://127.0.0.1:8000/admin/login.php) with a staff account to access the [dashboard](http://127.0.0.1:8000/admin/). To check the order flow, buy one test item and verify that the order appears in both views and stock decreases by one.
+
+**Optional email setup.** The [order email](admin/guidonhang.php) and [feedback reply](admin/guiPhanHoi.php) handlers use PHPMailer. Configure a test SMTP account before sending mail.
+
+## Development notes
+
+Shared page components live in [layout](layout/), permission and comment helpers in [function](function/), and the contact controller in [mvc](mvc/controller/ContactController.php). The storefront uses PHP pages directly.
+
+Keep this academic project on an isolated development machine. Before any public deployment, replace MD5 password checks with PHP password hashing, use parameterized SQL, and move credentials out of the source tree.
